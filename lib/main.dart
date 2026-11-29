@@ -11,8 +11,10 @@ import 'dart:io' show File, Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
 import 'package:omni_core_ui/omni_core_ui.dart' show OmniOta;
 
+import 'maze_module/maze_module.dart';
 import 'studio_api.dart';
 
 Future<void> main() async {
@@ -95,12 +97,47 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
   bool _isCompiled = false;
   String _statusMessage = "Ready to package .omnimod archive";
 
+  // Maze module (slice 1): creator tooling for the 9x9 maze engine.
+  // The module never runs a match — it configures, previews, themes,
+  // and exports through the existing Compile & Sign flow.
+  String _projectType = 'Maze Game';
+  MazeConfig _mazeConfig = MazeConfig();
+  MazeThemeMapping _mazeTheme = MazeThemeMapping();
+  Maze? _maze;
+  RoomEngine? _roomEngine;
+  final Map<RoomType, TextEditingController> _mazeThemeKeyControllers = {};
+  final Map<RoomType, TextEditingController> _mazeThemePathControllers = {};
+
+  /// True when the current project is a Maze Game under Puzzle Vaults.
+  bool get _isMazeProject =>
+      _selectedIndustry == 'Puzzle Vaults' && _projectType == 'Maze Game';
+
   // Local API hook (spec 2026-11-15): desktop only, read-only, loopback.
   StudioApiServer? _studioApi;
 
   @override
   void initState() {
     super.initState();
+    // Maze theme editors: one key/path controller per room type. The
+    // listeners keep the theme model in sync without rebuilding on
+    // every keystroke.
+    for (final RoomType type in RoomType.values) {
+      final TextEditingController keyController = TextEditingController(
+        text: _mazeTheme.entryFor(type).assetKey,
+      );
+      final TextEditingController pathController = TextEditingController(
+        text: _mazeTheme.entryFor(type).assetPath,
+      );
+      keyController.addListener(() {
+        _mazeTheme = _mazeTheme.withEntry(type, assetKey: keyController.text);
+      });
+      pathController.addListener(() {
+        _mazeTheme =
+            _mazeTheme.withEntry(type, assetPath: pathController.text);
+      });
+      _mazeThemeKeyControllers[type] = keyController;
+      _mazeThemePathControllers[type] = pathController;
+    }
     if (!kIsWeb &&
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       unawaited(_startStudioApi());
@@ -112,6 +149,14 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
     final StudioApiServer? api = _studioApi;
     if (api != null) {
       unawaited(api.stop());
+    }
+    for (final TextEditingController controller
+        in _mazeThemeKeyControllers.values) {
+      controller.dispose();
+    }
+    for (final TextEditingController controller
+        in _mazeThemePathControllers.values) {
+      controller.dispose();
     }
     super.dispose();
   }
@@ -175,7 +220,52 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
     return true; // Allow OS default back / exit
   }
 
+  /// Generate a fresh random maze from the current maze config, plus
+  /// the room engine for it. The engine has no seed, so every tap
+  /// produces a new maze; the pack carries the config, not the map.
+  void _generateMaze() {
+    final ({Maze maze, RoomEngine engine}) result = _mazeConfig.generate();
+    setState(() {
+      _maze = result.maze;
+      _roomEngine = result.engine;
+    });
+  }
+
+  /// Maze manifest fields for the pack, using the template's field
+  /// names (maze_config, theme_mappings, engine_dependency). The export
+  /// flow is simulated (see _compileAndExportPackage); these are the
+  /// fields a real compiler would sign into the pack.
+  Map<String, Object?> _mazeManifestFields() {
+    return <String, Object?>{
+      'maze_config': _mazeConfig.toManifestMap(),
+      'theme_mappings': _mazeTheme.toManifestMap(),
+      'engine_dependency': const <String, Object?>{
+        'package': 'nine_by_nine_maze',
+        'version': '0.1.0',
+        'source': <String, String>{
+          'git': 'https://github.com/kiroba/The-Omniverse',
+          'path': 'packages/nine_by_nine_maze',
+        },
+      },
+    };
+  }
+
   void _compileAndExportPackage() {
+    // Computed synchronously, before the async gap: the delayed
+    // callback reports the manifest fields, it does not re-read state.
+    // The flow itself stays simulated, as today.
+    final String mazeSummary;
+    if (_isMazeProject) {
+      final Map<String, Object?> mazeConfigMap =
+          _mazeManifestFields()['maze_config'] as Map<String, Object?>;
+      mazeSummary = ' — Maze Game: band ${mazeConfigMap['band']}, '
+          '${mazeConfigMap['match_length_minutes']} min match, secrets '
+          'unlock ${mazeConfigMap['match_midpoint_minutes']} min, theme '
+          '${_mazeTheme.mappedCount}/5 room types with assets, '
+          'engine nine_by_nine_maze 0.1.0';
+    } else {
+      mazeSummary = '';
+    }
     setState(() {
       _statusMessage = "Generating SHA-256 Merkle Root & Signing with Ed25519 Enclave Key...";
     });
@@ -183,7 +273,7 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
     Future.delayed(const Duration(milliseconds: 1200), () {
       setState(() {
         _isCompiled = true;
-        _statusMessage = "SUCCESS: Package compiled & signed at /workspace/scratch/quarantine/${_modIdController.text}.omnimod";
+        _statusMessage = "SUCCESS: Package compiled & signed at /workspace/scratch/quarantine/${_modIdController.text}.omnimod$mazeSummary";
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -320,6 +410,38 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
                 ),
               ),
 
+              // Project type row: only Puzzle Vaults has a project type
+              // in slice 1 — Maze Game, the 9x9 maze creator module.
+              if (_selectedIndustry == 'Puzzle Vaults')
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  color: const Color(0xFF1E293B),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Project type:',
+                        style: TextStyle(fontSize: 12, color: Colors.grey),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: const Text(
+                          'Maze Game',
+                          style: TextStyle(fontSize: 12, color: Colors.black),
+                        ),
+                        selected: _projectType == 'Maze Game',
+                        selectedColor: const Color(0xFF00FFCC),
+                        backgroundColor: const Color(0xFF0F172A),
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() => _projectType = 'Maze Game');
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+
               // Main Workspace Body
               Expanded(child: _buildActiveWorkspace()),
             ],
@@ -429,9 +551,130 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
               ),
             ],
           ),
+          if (_isMazeProject) _buildMazeConfigSection(),
         ],
       ),
     );
+  }
+
+  // Maze Game section (Canvas): the three engine-supported knobs, the
+  // fixed engine facts as facts, Generate, and the 2D layer preview.
+  Widget _buildMazeConfigSection() {
+    final Maze? maze = _maze;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 24),
+        const Text(
+          'Maze Game',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+            color: Color(0xFF00FFCC),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Fixed by the engine: ${MazeConfig.structureSize}x${MazeConfig.structureSize}x${MazeConfig.structureSize} structure • '
+          '${MazeConfig.roomCount} rooms • ${MazeConfig.bossCount} bosses • '
+          '${MazeConfig.secretCount} secrets • fresh random every run (no seed).',
+          style: const TextStyle(fontSize: 12, color: Colors.grey),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Difficulty band',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 8,
+          children: DifficultyBand.values.map((DifficultyBand band) {
+            final bool selected = _mazeConfig.band == band;
+            return ChoiceChip(
+              label: Text(
+                '${_bandLabel(band)} (x${band.hazardMultiplier})',
+                style: TextStyle(
+                  color: selected ? Colors.black : Colors.white,
+                ),
+              ),
+              selected: selected,
+              selectedColor: const Color(0xFF00FFCC),
+              backgroundColor: const Color(0xFF0F172A),
+              onSelected: (value) {
+                if (value) {
+                  setState(() => _mazeConfig = _mazeConfig.withBand(band));
+                }
+              },
+            );
+          }).toList(),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          'Match length: ${_mazeConfig.matchLengthMinutes} min',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        Slider(
+          value: _mazeConfig.matchLengthMinutes.toDouble(),
+          min: 15,
+          max: 180,
+          divisions: 33,
+          label: '${_mazeConfig.matchLengthMinutes} min',
+          onChanged: (value) => setState(
+            () => _mazeConfig = _mazeConfig.withMatchLength(value.toInt()),
+          ),
+        ),
+        Text(
+          'Secret unlock (midpoint): ${_mazeConfig.matchMidpointMinutes} min',
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+        Slider(
+          value: _mazeConfig.matchMidpointMinutes.toDouble(),
+          min: 1,
+          max: _mazeConfig.matchLengthMinutes.toDouble(),
+          divisions: _mazeConfig.matchLengthMinutes - 1,
+          label: '${_mazeConfig.matchMidpointMinutes} min',
+          onChanged: (value) => setState(
+            () => _mazeConfig = _mazeConfig.withMatchMidpoint(value.toInt()),
+          ),
+        ),
+        const SizedBox(height: 8),
+        ElevatedButton.icon(
+          onPressed: _generateMaze,
+          icon: const Icon(Icons.casino),
+          label: const Text('Generate maze'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF00FFCC),
+            foregroundColor: Colors.black,
+            minimumSize: const Size(double.infinity, 48),
+          ),
+        ),
+        if (maze != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            'Generated maze — ${_mazeConfig.band.name} band • match '
+            '${_mazeConfig.matchLengthMinutes} min • secrets unlock at '
+            '${_mazeConfig.matchMidpointMinutes} min',
+            style: const TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+          if (_roomEngine != null)
+            Text(
+              'Room engine ready — secrets unlock at '
+              '${_roomEngine!.matchMidpoint.inMinutes} min.',
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          const SizedBox(height: 8),
+          MazeLayerPreview(
+            key: ValueKey<int>(maze.hashCode),
+            maze: maze,
+          ),
+        ],
+      ],
+    );
+  }
+
+  static String _bandLabel(DifficultyBand band) {
+    final String name = band.name;
+    return '${name[0].toUpperCase()}${name.substring(1)}';
   }
 
   // View 2: Asset Inspector & Mapping
@@ -462,8 +705,75 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
                 trailing: IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), onPressed: () {}),
               ),
             )),
+        if (_isMazeProject) ...[
+          const SizedBox(height: 16),
+          const Text('Maze Theme', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF00FFCC))),
+          const SizedBox(height: 4),
+          const Text(
+            'A theme supplies what the room state is — one asset key (and optional path) per room type.',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+          ),
+          const SizedBox(height: 8),
+          ...RoomType.values.map(_buildMazeThemeRow),
+        ],
       ],
     );
+  }
+
+  /// One Maze Theme row: room-type swatch plus its asset key/path
+  /// fields, reusing the Assets tab's key/path mapping pattern.
+  Widget _buildMazeThemeRow(RoomType type) {
+    return Card(
+      color: const Color(0xFF1E293B),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 12,
+                  height: 12,
+                  color: _mazeThemeSwatch(type),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  type.name,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _mazeThemeKeyControllers[type],
+              decoration: const InputDecoration(
+                labelText: 'Asset key',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _mazeThemePathControllers[type],
+              decoration: const InputDecoration(
+                labelText: 'Asset path (optional)',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Color _mazeThemeSwatch(RoomType type) {
+    return switch (type) {
+      RoomType.normal => Colors.grey.shade800,
+      RoomType.hazard => Colors.orange.shade800,
+      RoomType.secret => Colors.purple.shade700,
+      RoomType.boss => Colors.red.shade900,
+      RoomType.heart => Colors.green.shade600,
+    };
   }
 
   // View 3: Manifest & Zero-Trust Security Settings
@@ -480,6 +790,30 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
         TextField(controller: _authorHandleController, decoration: const InputDecoration(labelText: 'Author Handle', border: OutlineInputBorder())),
         const SizedBox(height: 12),
         TextField(controller: _descController, maxLines: 2, decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder())),
+        if (_isMazeProject) ...[
+          const SizedBox(height: 20),
+          Card(
+            color: const Color(0xFF1E293B),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Maze Game config', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: Color(0xFF00FFCC))),
+                  const SizedBox(height: 6),
+                  Text('Band: ${_mazeConfig.band.name} (hazard x${_mazeConfig.band.hazardMultiplier})'),
+                  Text('Match length: ${_mazeConfig.matchLengthMinutes} min'),
+                  Text('Secret unlock: ${_mazeConfig.matchMidpointMinutes} min'),
+                  Text('Theme: ${_mazeTheme.mappedCount}/5 room types with assets'),
+                  const Text('Engine: nine_by_nine_maze 0.1.0 (tag nine_by_nine_maze-v0.1.0)'),
+                  Text(_maze == null
+                      ? 'No maze generated yet — generate one from the Canvas tab.'
+                      : 'Maze generated — see the Canvas tab preview.'),
+                ],
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         const Text('Zero-Trust Sandbox Constraints', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF00FFCC))),
         SwitchListTile(

@@ -16,6 +16,14 @@ dependencies:
     git:
       url: https://github.com/kiroba/Omni-Core-UI.git
       ref: v0.1.3
+  # 9x9 maze engine (The-Omniverse packages/nine_by_nine_maze, v0.1.0).
+  # Git-tag pin, per Kiro ruling (Nov 29, 2026). The engine is pure Dart,
+  # publish_to: none — a git dependency with a path is the only route.
+  nine_by_nine_maze:
+    git:
+      url: https://github.com/kiroba/The-Omniverse
+      ref: nine_by_nine_maze-v0.1.0
+      path: packages/nine_by_nine_maze
   cryptography: ^2.7.0
   crypto: ^3.0.3
   sqflite: ^2.3.0
