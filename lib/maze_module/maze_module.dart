@@ -9,4 +9,5 @@ library;
 export 'maze_config.dart';
 export 'maze_facts.dart';
 export 'maze_preview.dart';
+export 'maze_snapshot.dart';
 export 'maze_theme.dart';

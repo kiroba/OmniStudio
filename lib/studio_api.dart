@@ -19,10 +19,12 @@
 //   * Stack law: dart:io / dart:convert / dart:math only. No packages.
 //
 // Snapshot contract: the provider returns one map shaped as
-//   { 'state': { ...shell state... }, 'library': { ...asset mappings... } }
+//   { 'state': { ...shell state... }, 'library': { ...asset mappings... },
+//     'maze': { ...maze config, theme, engine, facts... } }
 // GET /api/v1/studio/state   -> { 'state':   <provider()['state']> }
 // GET /api/v1/studio/library -> { 'library': <provider()['library']>,
 //                                 'source': 'in-memory shell state' }
+// GET /api/v1/studio/maze    -> { 'maze':    <provider()['maze']> }
 // GET /api/v1/studio/health  -> server-generated, provider-independent.
 // ============================================================================
 
@@ -134,6 +136,8 @@ class StudioApiServer {
         _sendSnapshot(request, 'state');
       case '/api/v1/studio/library':
         _sendSnapshot(request, 'library');
+      case '/api/v1/studio/maze':
+        _sendSnapshot(request, 'maze');
       default:
         _sendJson(request, HttpStatus.notFound, <String, Object?>{
           'error': 'not_found',
