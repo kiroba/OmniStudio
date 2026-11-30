@@ -197,6 +197,13 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
         'tilemaps': _tilemaps,
         'audioBanks': _audioBanks,
       },
+      // Maze section (slice 2): the module's live state — config, theme,
+      // engine pin, and generated-maze facts (null until generated).
+      'maze': mazeSnapshotMap(
+        config: _mazeConfig,
+        theme: _mazeTheme,
+        maze: _maze,
+      ),
     };
   }
 
