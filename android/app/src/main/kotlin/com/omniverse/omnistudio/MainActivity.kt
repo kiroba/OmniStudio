@@ -1,4 +1,4 @@
-package com.omniverse.phaser_studio
+package com.omniverse.omnistudio
 
 import io.flutter.embedding.android.FlutterActivity
 

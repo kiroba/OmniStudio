@@ -1,5 +1,5 @@
-name: phaser_studio
-description: "Phaser Studio for The Omniverse"
+name: omnistudio
+description: "OmniStudio for The Omniverse"
 publish_to: 'none'
 version: 5.4.0+540
 

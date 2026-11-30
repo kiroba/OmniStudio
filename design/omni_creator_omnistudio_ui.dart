@@ -1,24 +1,24 @@
-// omni_creator_phaser_studio_ui.dart
-// Creator Suite coupled with Phaser Studio UI (Flutter / Dart)
+// omni_creator_omnistudio_ui.dart
+// Creator Suite coupled with OmniStudio UI (Flutter / Dart)
 // Complete Mini-Game Modding, Tilemap Inspector, Asset Packager & P2P Tipping Monetization Workbench
 
 import 'package:flutter/material.dart';
 
-class CreatorPhaserStudioScreen extends StatefulWidget {
-  const CreatorPhaserStudioScreen({super.key});
+class CreatorOmniStudioScreen extends StatefulWidget {
+  const CreatorOmniStudioScreen({super.key});
 
   @override
-  State<CreatorPhaserStudioScreen> createState() => _CreatorPhaserStudioScreenState();
+  State<CreatorOmniStudioScreen> createState() => _CreatorOmniStudioScreenState();
 }
 
-class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
+class _CreatorOmniStudioScreenState extends State<CreatorOmniStudioScreen> {
   int _selectedTabIndex = 0;
 
   final List<Map<String, dynamic>> _myMods = [
     {
       'mod_id': 'mod_asteroids_v2',
       'name': 'Deep Space Vector Blaster',
-      'type': 'Phaser 2D Arcade',
+      'type': 'OmniStudio 2D Arcade',
       'version': '1.2.0',
       'downloads': 142,
       'tips_earned': 4500, // cents ($45.00)
@@ -35,10 +35,10 @@ class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
     },
   ];
 
-  final List<String> _phaserTemplates = [
+  final List<String> _omnistudioTemplates = [
     '2D Retro Arcade Shooter (Asteroids)',
     'Tactical Grid 9x9 Strategy',
-    'Phaser Platformer & Tilemap World',
+    'OmniStudio Platformer & Tilemap World',
     'LPE Avatar Cosmetic Layer Pack',
   ];
 
@@ -56,7 +56,7 @@ class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
             Icon(Icons.gamepad, color: Colors.tealAccent, size: 22),
             SizedBox(width: 10),
             Text(
-              'Creators Suite & Phaser Studio',
+              'Creators Suite & OmniStudio',
               style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18),
             ),
           ],
@@ -77,7 +77,7 @@ class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
               child: Row(
                 children: [
                   _buildNavTab(0, 'My Mods & Games', Icons.folder_special_outlined),
-                  _buildNavTab(1, 'Phaser 2D Studio', Icons.design_services),
+                  _buildNavTab(1, 'OmniStudio 2D Studio', Icons.design_services),
                   _buildNavTab(2, 'Monetization & Tips', Icons.monetization_on_outlined),
                 ],
               ),
@@ -88,7 +88,7 @@ class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
                 index: _selectedTabIndex,
                 children: [
                   _buildMyModsView(),
-                  _buildPhaserStudioView(),
+                  _buildOmniStudioView(),
                   _buildMonetizationView(),
                 ],
               ),
@@ -216,13 +216,13 @@ class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
     );
   }
 
-  // TAB 2: Phaser 2D Studio & Mod Builder
-  Widget _buildPhaserStudioView() {
+  // TAB 2: OmniStudio 2D Studio & Mod Builder
+  Widget _buildOmniStudioView() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'Phaser 2D Modding Workbench',
+          'OmniStudio 2D Modding Workbench',
           style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 6),
@@ -246,7 +246,7 @@ class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
               dropdownColor: const Color(0xFF1E293B),
               isExpanded: true,
               style: const TextStyle(color: Colors.white, fontSize: 13),
-              items: _phaserTemplates.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
+              items: _omnistudioTemplates.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (val) => setState(() => _selectedTemplate = val!),
             ),
           ),
@@ -366,7 +366,7 @@ class _CreatorPhaserStudioScreenState extends State<CreatorPhaserStudioScreen> {
             SizedBox(height: 12),
             Text('Manifest Version: 1.0.0', style: TextStyle(color: Colors.white70, fontSize: 13)),
             Text('Publisher Key: 0xc065885521c1ffb54fa9c1153b710c2f...', style: TextStyle(color: Colors.white38, fontSize: 11)),
-            Text('Target Engine: Phaser 4 / Flutter GPU', style: TextStyle(color: Colors.tealAccent, fontSize: 12)),
+            Text('Target Engine: OmniStudio / Flutter GPU', style: TextStyle(color: Colors.tealAccent, fontSize: 12)),
           ],
         ),
       ),

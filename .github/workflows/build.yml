@@ -1,4 +1,4 @@
-name: Build Phaser Studio APK
+name: Build OmniStudio APK
 
 on:
   push:
@@ -28,9 +28,9 @@ jobs:
       - name: Build APK
         run: |
           flutter build apk --release --target-platform android-arm64 --android-skip-build-dependency-validation \
-            --dart-define=OMNI_APP=phaser-studio --dart-define=OMNI_BUILD=$((1000 + ${{ github.run_number }}))
-          cp build/app/outputs/flutter-apk/app-release.apk phaser-studio-android-arm64.apk
+            --dart-define=OMNI_APP=omnistudio --dart-define=OMNI_BUILD=$((1000 + ${{ github.run_number }}))
+          cp build/app/outputs/flutter-apk/app-release.apk omnistudio-android-arm64.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: phaser-studio-android-arm64
-          path: phaser-studio-android-arm64.apk
+          name: omnistudio-android-arm64
+          path: omnistudio-android-arm64.apk
