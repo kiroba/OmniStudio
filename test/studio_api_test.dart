@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:phaser_studio/studio_api.dart';
+import 'package:omnistudio/studio_api.dart';
 
 void main() {
   const String testToken = 'test-token-fixed';

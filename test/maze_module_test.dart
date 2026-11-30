@@ -8,7 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
-import 'package:phaser_studio/maze_module/maze_module.dart';
+import 'package:omnistudio/maze_module/maze_module.dart';
 
 void main() {
   group('MazeConfig', () {
