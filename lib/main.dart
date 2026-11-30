@@ -1,8 +1,8 @@
 // ============================================================================
-// THE OMNIVERSE & THE KICKBACK: PHASER 2D CREATOR STUDIO UI (BAREBONES V1)
-// Target File: mobile/lib/omni_phaser_studio_ui.dart
+// THE OMNIVERSE & THE KICKBACK: OMNISTUDIO UI (BAREBONES V1)
+// Target File: lib/main.dart
 // Version: 1.0.0 - Modular Studio & Cross-Industry Creator Shell
-// Tag: [FUNDAMENTAL_FEATURE_TAG: LOCALSEND_PHASER_STUDIO_V1]
+// Tag: [FUNDAMENTAL_FEATURE_TAG: LOCALSEND_OMNISTUDIO_V1]
 // ============================================================================
 
 import 'dart:async';
@@ -19,16 +19,16 @@ import 'studio_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const OmniPhaserStudioApp());
+  runApp(const OmniStudioApp());
 }
 
-class OmniPhaserStudioApp extends StatelessWidget {
-  const OmniPhaserStudioApp({super.key});
+class OmniStudioApp extends StatelessWidget {
+  const OmniStudioApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'OmniVerse Creator Studio',
+      title: 'OmniStudio',
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF0F172A), // Dark Slate
@@ -43,19 +43,19 @@ class OmniPhaserStudioApp extends StatelessWidget {
           elevation: 0,
         ),
       ),
-      home: const PhaserStudioShell(),
+      home: const OmniStudioShell(),
     );
   }
 }
 
-class PhaserStudioShell extends StatefulWidget {
-  const PhaserStudioShell({super.key});
+class OmniStudioShell extends StatefulWidget {
+  const OmniStudioShell({super.key});
 
   @override
-  State<PhaserStudioShell> createState() => _PhaserStudioShellState();
+  State<OmniStudioShell> createState() => _OmniStudioShellState();
 }
 
-class _PhaserStudioShellState extends State<PhaserStudioShell> {
+class _OmniStudioShellState extends State<OmniStudioShell> {
   // Navigation State
   int _activeTab = 0; // 0: Project Canvas, 1: Asset Inspector, 2: Manifest & Security, 3: LocalSend Export
   final List<int> _tabHistory = [0];
@@ -280,11 +280,11 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
     Future.delayed(const Duration(milliseconds: 1200), () {
       setState(() {
         _isCompiled = true;
-        _statusMessage = "SUCCESS: Package compiled & signed at /workspace/scratch/quarantine/${_modIdController.text}.omnimod$mazeSummary";
+        _statusMessage = "SIMULATED — no file was written: package would compile & sign at /workspace/scratch/quarantine/${_modIdController.text}.omnimod$mazeSummary";
       });
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Package compiled! Ready for LocalSend P2P subnet transfer."),
+          content: Text("Simulated compile — no file was written."),
           backgroundColor: Color(0xFF00FFCC),
         ),
       );
@@ -324,7 +324,7 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Phaser 2D Creator Studio',
+                  'OmniStudio',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
@@ -511,12 +511,12 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
                       const Icon(Icons.videogame_asset, size: 48, color: Color(0xFF00FFCC)),
                       const SizedBox(height: 8),
                       Text(
-                        'Phaser 3.80.0 Interactive Canvas Grid (800x600)',
+                        '2D canvas preview — not live yet',
                         style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Tilemap: stage_01.json Loaded • Sprite: player_runner.png',
+                        'The Brawler preview (engine spec S1) is the first live preview.',
                         style: TextStyle(color: Color(0xFF00FFCC), fontSize: 11, fontWeight: FontWeight.bold),
                       ),
                     ],
@@ -528,36 +528,13 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     color: Colors.black54,
-                    child: const Text('2D PREVIEW MODE', style: TextStyle(color: Colors.greenAccent, fontSize: 10)),
+                    child: const Text('PLACEHOLDER', style: TextStyle(color: Colors.greenAccent, fontSize: 10)),
                   ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          const Text('Quick Action Toolbox', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.grid_on, size: 18),
-                  label: const Text('Add Tilemap Layer'),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E293B)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.nature_people, size: 18),
-                  label: const Text('Add Sprite Atlas'),
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1E293B)),
-                ),
-              ),
-            ],
-          ),
           if (_isMazeProject) _buildMazeConfigSection(),
         ],
       ),
@@ -697,7 +674,6 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
                 leading: const Icon(Icons.image, color: Color(0xFF00FFCC)),
                 title: Text(sprite['key']!, style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('${sprite['path']} (${sprite['dims']})'),
-                trailing: IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), onPressed: () {}),
               ),
             )),
         const SizedBox(height: 16),
@@ -709,7 +685,6 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
                 leading: const Icon(Icons.map, color: Color(0xFF7209B7)),
                 title: Text(map['key']!, style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text('${map['path']} [${map['format']}]'),
-                trailing: IconButton(icon: const Icon(Icons.delete_outline, color: Colors.redAccent), onPressed: () {}),
               ),
             )),
         if (_isMazeProject) ...[
@@ -867,6 +842,8 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
                   Text('Ed25519 Key: ${_hardwareKey.substring(0, 18)}...', style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
                   const SizedBox(height: 8),
                   const Text('Attestation Badge: HUMAN_VERIFIED_CREATOR', style: TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Text('Placeholder key — the enclave is simulated, not a real hardware enclave.', style: TextStyle(color: Colors.grey, fontSize: 12)),
                 ],
               ),
             ),
@@ -875,7 +852,7 @@ class _PhaserStudioShellState extends State<PhaserStudioShell> {
           ElevatedButton.icon(
             onPressed: _compileAndExportPackage,
             icon: const Icon(Icons.archive),
-            label: const Text('Compile & Sign .omnimod Archive'),
+            label: const Text('Compile & Sign .omnimod Archive (Simulated)'),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF00FFCC),
               foregroundColor: Colors.black,

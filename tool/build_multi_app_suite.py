@@ -6,7 +6,7 @@ OMNIVERSE MULTI-APP WORKSPACE SUITE GENERATOR [v5.4.0]
 System Architecture:
 - Generates isolated standalone Flutter projects inside `apps/`:
   1. `apps/idle_plaza_standalone`    -> Halo Plaza & Combat Brawler APK
-  2. `apps/phaser_studio_standalone` -> OmniPhaser 2D Creator Studio Desktop/APK
+  2. `apps/omnistudio_standalone` -> OmniStudio Desktop/APK
   3. `apps/kickback_main_standalone`  -> KickBack Main Social Network APK
   4. `apps/mesh_monitor_standalone`  -> Mobile Mesh Monitor Utility APK
   5. `apps/omniverse_superapp_master` -> Full Unified Superapp APK
@@ -544,14 +544,14 @@ def build_all_apps():
         search_paths
     )
 
-    # 2. OmniPhaser 2D Creator Studio App
-    print("\n[2/5] Building OmniPhaser 2D Creator Studio Standalone...")
+    # 2. OmniStudio App
+    print("\n[2/5] Building OmniStudio Standalone...")
     create_standalone_project(
         base_dir,
-        "phaser_studio_standalone",
-        "com.omniverse.phaser_studio",
-        "OmniPhaser 2D Studio",
-        "omni_phaser_studio_ui.dart",
+        "omnistudio_standalone",
+        "com.omniverse.omnistudio",
+        "OmniStudio",
+        "main.dart",
         [],
         search_paths
     )
