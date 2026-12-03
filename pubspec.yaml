@@ -28,6 +28,13 @@ dependencies:
   crypto: ^3.0.3
   sqflite: ^2.3.0
   path: ^1.9.0
+  # S3.0 spike (Assignment 003): vendored flutter_scene 0.24.5, the 3D
+  # module absorbed in engine/ (PR #18, Nov 30 2026). Path dep, never
+  # from pub — a consumer of the vendored copy never pulls the hosted
+  # package by accident.
+  flutter_scene:
+    path: engine/flutter_scene
+  vector_math: ^2.2.0
 
 dev_dependencies:
   flutter_test:
@@ -36,3 +43,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    # S3.0 spike: written by hook/build.dart (flutter_scene shader
+    # bundles); empty until the first build runs the hook.
+    - flutter_scene_generated/
