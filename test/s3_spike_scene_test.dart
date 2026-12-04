@@ -53,6 +53,7 @@ void main() {
     } catch (e) {
       if (_isGpuUnavailable(e)) {
         markTestSkipped('no Flutter GPU context in this environment: $e');
+        return;
       }
       rethrow;
     }
