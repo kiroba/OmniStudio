@@ -35,6 +35,11 @@ dependencies:
   flutter_scene:
     path: engine/flutter_scene
   vector_math: ^2.2.0
+  # S3.0 spike fix (CI run 47360187265): on Flutter 3.50.1,
+  # package:flutter/material.dart is deprecated in favour of material_ui
+  # (the official Material library, decoupled from the framework).
+  # Same ^1.11.1 pin omni_core_ui already uses.
+  material_ui: ^1.11.1
 
 dev_dependencies:
   flutter_test:
