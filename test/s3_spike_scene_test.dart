@@ -6,9 +6,13 @@
 // design, so a GPU-context failure skips the test instead of failing it:
 // the render proof comes from the CI-built APK / Windows build, not
 // from this host.
-import 'package:flutter/material.dart';
-import 'package:flutter_scene/scene.dart';
+//
+// Import note: package:flutter/material.dart is deprecated on Flutter
+// 3.50.1 in favour of package:material_ui/material_ui.dart (the official
+// Material library, decoupled from the framework).
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_scene/scene.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:omnistudio/s3_spike.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -18,6 +22,22 @@ bool _isGpuUnavailable(Object e) {
       message.contains('impeller') ||
       message.contains('flutter_gpu') ||
       message.contains('context');
+}
+
+/// Pre-flight: checks for a Flutter GPU context BEFORE any widget is
+/// pumped. SceneView.build calls GpuContext.create during the pump, and
+/// flutter_test records a framework error raised there as a test
+/// failure even if the test body later catches it — so a catch around
+/// pumpWidget cannot turn it into a skip. Checking first lets the test
+/// skip cleanly on a GPU-less host (CI run 47360187265, Flutter 3.47.9).
+Future<bool> _gpuAvailable() async {
+  try {
+    await Scene.initializeStaticResources();
+    return true;
+  } catch (e) {
+    if (_isGpuUnavailable(e)) return false;
+    rethrow;
+  }
 }
 
 void main() {
@@ -39,22 +59,27 @@ void main() {
   });
 
   testWidgets('spike scene view mounts', (WidgetTester tester) async {
-    try {
-      await tester.pumpWidget(const MaterialApp(home: S3SpikeSceneView()));
-      await tester.pumpAndSettle();
-      // Either the 3D view mounted, or the widget honestly reported that
-      // 3D is unavailable in this environment. Both are a mount, not a
-      // crash; a GPU-backed run must show the SceneView.
-      expect(
-        find.byType(SceneView).evaluate().isNotEmpty ||
-            find.textContaining('S3.0 spike').evaluate().isNotEmpty,
-        isTrue,
+    if (!await _gpuAvailable()) {
+      markTestSkipped(
+        'no Flutter GPU context in this environment: '
+        'Flutter GPU requires the Impeller rendering backend, '
+        'but Impeller is not enabled under flutter_test',
       );
-    } catch (e) {
-      if (_isGpuUnavailable(e)) {
-        markTestSkipped('no Flutter GPU context in this environment: $e');
-      }
-      rethrow;
+      return;
     }
+    await tester.pumpWidget(const MaterialApp(home: S3SpikeSceneView()));
+    // No pumpAndSettle: SceneView ticks every frame, so the frame
+    // scheduler never settles and pumpAndSettle times out. A few
+    // manual pumps are enough to mount the view.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Either the 3D view mounted, or the widget honestly reported that
+    // 3D is unavailable in this environment. Both are a mount, not a
+    // crash; a GPU-backed run must show the SceneView.
+    expect(
+      find.byType(SceneView).evaluate().isNotEmpty ||
+          find.textContaining('S3.0 spike').evaluate().isNotEmpty,
+      isTrue,
+    );
   });
 }
