@@ -23,6 +23,9 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          # Pinned to match desktop.yml. 3.50.1 needs AGP 9; OmniStudio is on AGP 8.11.1.
+          # Unpin when Flutter is consolidated across apps.
+          flutter-version: '3.47.9'
       - name: Install dependencies
         run: flutter pub get
       - name: Build APK
