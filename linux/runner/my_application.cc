@@ -55,6 +55,9 @@ static void my_application_activate(GApplication* application) {
   gtk_window_set_default_size(window, 1280, 720);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  // S3.0 spike (Assignment 003): Flutter GPU on, or flutter_scene renders
+  // nothing. Needs Flutter 3.47.1+; the repo pin is 3.47.9.
+  fl_dart_project_set_enable_flutter_gpu(project, TRUE);
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
 

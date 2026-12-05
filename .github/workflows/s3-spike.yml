@@ -1,0 +1,73 @@
+name: S3.0 flutter_scene spike
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [spike/s3-0-flutter-scene]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spike:
+    name: Spike (${{ matrix.build }} / Flutter ${{ matrix.flutter-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            flutter-version: '3.47.9'
+            build: android
+          - os: ubuntu-latest
+            flutter-version: '3.50.1'
+            build: android
+          - os: windows-latest
+            flutter-version: '3.47.9'
+            build: windows
+          - os: windows-latest
+            flutter-version: '3.50.1'
+            build: windows
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java (Android only)
+        if: matrix.build == 'android'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          flutter-version: ${{ matrix.flutter-version }}
+      - name: Flutter version
+        run: flutter --version
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Analyze spike code
+        run: flutter analyze lib/s3_spike.dart test/s3_spike_scene_test.dart
+      - name: Spike test
+        run: flutter test test/s3_spike_scene_test.dart
+      - name: Build Android debug APK
+        if: matrix.build == 'android'
+        run: flutter build apk --debug --target-platform android-arm64 -t lib/s3_spike_main.dart --dart-define=OMNI_APP=omnistudio
+      - name: Upload Android debug APK
+        if: matrix.build == 'android'
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnistudio-s3-spike-apk-flutter-${{ matrix.flutter-version }}
+          path: build/app/outputs/flutter-apk/app-debug.apk
+      - name: Build Windows
+        if: matrix.build == 'windows'
+        run: flutter build windows --release -t lib/s3_spike_main.dart
+      - name: Package Windows
+        if: matrix.build == 'windows'
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath omnistudio-s3-spike-windows-x64-flutter-${{ matrix.flutter-version }}.zip
+      - name: Upload Windows build
+        if: matrix.build == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: omnistudio-s3-spike-windows-flutter-${{ matrix.flutter-version }}
+          path: omnistudio-s3-spike-windows-x64-flutter-${{ matrix.flutter-version }}.zip
