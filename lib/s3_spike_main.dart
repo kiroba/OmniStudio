@@ -6,9 +6,11 @@ import 'package:flutter/material.dart';
 import 's3_spike.dart';
 
 void main() {
-  runApp(const MaterialApp(
-    debugShowCheckedModeBanner: false,
-    title: 'S3.0 spike',
-    home: Scaffold(body: SafeArea(child: S3SpikeSceneView())),
-  ));
+  runApp(
+    const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'S3.0 spike',
+      home: Scaffold(body: SafeArea(child: S3SpikeSceneView())),
+    ),
+  );
 }
