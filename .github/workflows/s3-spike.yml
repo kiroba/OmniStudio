@@ -52,7 +52,7 @@ jobs:
         run: flutter test test/s3_spike_scene_test.dart
       - name: Build Android debug APK
         if: matrix.build == 'android'
-        run: flutter build apk --debug --target-platform android-arm64 --dart-define=OMNI_APP=omnistudio
+        run: flutter build apk --debug --target-platform android-arm64 -t lib/s3_spike_main.dart --dart-define=OMNI_APP=omnistudio
       - name: Upload Android debug APK
         if: matrix.build == 'android'
         uses: actions/upload-artifact@v4
@@ -61,7 +61,7 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
       - name: Build Windows
         if: matrix.build == 'windows'
-        run: flutter build windows --release
+        run: flutter build windows --release -t lib/s3_spike_main.dart
       - name: Package Windows
         if: matrix.build == 'windows'
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath omnistudio-s3-spike-windows-x64-flutter-${{ matrix.flutter-version }}.zip
