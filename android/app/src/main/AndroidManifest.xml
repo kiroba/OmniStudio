@@ -26,6 +26,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- S3.0 spike (Assignment 003): Flutter GPU on, or flutter_scene renders nothing. -->
+        <meta-data
+            android:name="io.flutter.embedding.android.EnableFlutterGPU"
+            android:value="true" />
         <!-- In-app OTA updates (ota_update plugin) -->
         <provider
             android:name="sk.fourq.otaupdate.OtaUpdateFileProvider"
