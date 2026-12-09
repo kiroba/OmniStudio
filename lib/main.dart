@@ -12,9 +12,12 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
-import 'package:omni_core_ui/omni_core_ui.dart' show OmniOta;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:omni_core_ui/omni_core_ui.dart'
+    show HubConnection, OmniHubClient, OmniOta;
 
 import 'maze_module/maze_module.dart';
+import 'node_connect.dart';
 import 'studio_api.dart';
 
 Future<void> main() async {
@@ -91,7 +94,7 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
   ];
 
   // Security & Hardware State
-  bool _networkAccess = false; // Strictly false for Zero-Trust sandbox
+  final bool _networkAccess = false; // Strictly false for Zero-Trust sandbox
   int _p2pSyncHz = 10;
   final String _hardwareKey = "0x8F92A1B439C0E71D000000000000000000000000000000000000000000000001";
   bool _isCompiled = false;
@@ -114,6 +117,22 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
 
   // Local API hook (spec 2026-11-15): desktop only, read-only, loopback.
   StudioApiServer? _studioApi;
+
+  // Omni Node link: token from "Omni Node > Connect apps", kept only in
+  // secure storage; status comes from a real node-health check.
+  static const FlutterSecureStorage _secureStore = FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
+  static const String _nodeTokenKey = 'omnistudio_node_token_v1';
+  String _nodeToken = '';
+  HubConnection? _nodeConnection;
+  bool _nodeChecking = true;
+
+  String get _nodeStatusWords => nodeStatusWords(
+        checking: _nodeChecking,
+        connection: _nodeConnection,
+        hasToken: _nodeToken.isNotEmpty,
+      );
 
   @override
   void initState() {
@@ -142,6 +161,7 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
         (Platform.isWindows || Platform.isLinux || Platform.isMacOS)) {
       unawaited(_startStudioApi());
     }
+    unawaited(_loadNodeTokenAndCheck());
   }
 
   @override
@@ -159,6 +179,72 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
       controller.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _loadNodeTokenAndCheck() async {
+    try {
+      _nodeToken = await _secureStore.read(key: _nodeTokenKey) ?? '';
+    } catch (_) {
+      _nodeToken = '';
+    }
+    await _checkNode();
+  }
+
+  /// Real health check against node-health on :9100. Never throws.
+  Future<String> _checkNode() async {
+    if (mounted) setState(() => _nodeChecking = true);
+    HubConnection? result;
+    try {
+      result = await OmniHubClient(
+        host: '127.0.0.1',
+        telemetryPort: 9100,
+        ipcPort: 5000,
+        token: _nodeToken.isEmpty ? null : _nodeToken,
+      ).connection();
+    } catch (_) {
+      result = null;
+    }
+    if (mounted) {
+      setState(() {
+        _nodeConnection = result;
+        _nodeChecking = false;
+      });
+    } else {
+      _nodeConnection = result;
+      _nodeChecking = false;
+    }
+    return _nodeStatusWords;
+  }
+
+  Future<String> _saveNodeToken(String token) async {
+    _nodeToken = token.trim();
+    try {
+      await _secureStore.write(key: _nodeTokenKey, value: _nodeToken);
+    } catch (_) {
+      // Token still applies this session; storage failure never gates.
+    }
+    return _checkNode();
+  }
+
+  Future<String> _clearNodeToken() async {
+    _nodeToken = '';
+    try {
+      await _secureStore.delete(key: _nodeTokenKey);
+    } catch (_) {}
+    return _checkNode();
+  }
+
+  void _openNodeConnect() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) => NodeConnectSheet(
+        statusWords: _nodeStatusWords,
+        hasToken: _nodeToken.isNotEmpty,
+        onSave: _saveNodeToken,
+        onClear: _clearNodeToken,
+      ),
+    );
   }
 
   Future<void> _startStudioApi() async {
@@ -278,6 +364,7 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
     });
 
     Future.delayed(const Duration(milliseconds: 1200), () {
+      if (!mounted) return;
       setState(() {
         _isCompiled = true;
         _statusMessage = "SIMULATED — no file was written: package would compile & sign at /workspace/scratch/quarantine/${_modIdController.text}.omnimod$mazeSummary";
@@ -338,34 +425,37 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
               ],
             ),
             actions: [
-              // Narrow phones: show only the badge icon so the title keeps its room.
+              // Real Node status; tap to connect. Narrow phones: icon
+              // only so the title keeps its room, still tappable.
               if (MediaQuery.sizeOf(context).width >= 400)
-              Container(
-                margin: const EdgeInsets.only(right: 12),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF00FFCC).withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFF00FFCC), width: 1),
-                ),
-                child: const Row(
-                  children: [
-                    Icon(Icons.verified_user, color: Color(0xFF00FFCC), size: 14),
-                    SizedBox(width: 4),
-                    Text(
-                      'ENCLAVE SIGNING',
-                      style: TextStyle(color: Color(0xFF00FFCC), fontSize: 10, fontWeight: FontWeight.bold),
+                Padding(
+                  padding: const EdgeInsets.only(right: 12),
+                  child: ActionChip(
+                    avatar: Icon(
+                      nodeIsConnected(_nodeConnection)
+                          ? Icons.link
+                          : Icons.link_off,
+                      size: 14,
                     ),
-                  ],
-                ),
-              )
-              else
-                const Tooltip(
-                  message: 'Enclave signing',
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8),
-                    child: Icon(Icons.verified_user, color: Color(0xFF00FFCC), size: 18),
+                    label: Text(
+                      _nodeStatusWords,
+                      style: const TextStyle(
+                          fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                    onPressed: _openNodeConnect,
                   ),
+                )
+              else
+                IconButton(
+                  icon: Icon(
+                    nodeIsConnected(_nodeConnection)
+                        ? Icons.link
+                        : Icons.link_off,
+                    color: const Color(0xFF00FFCC),
+                    size: 18,
+                  ),
+                  tooltip: _nodeStatusWords,
+                  onPressed: _openNodeConnect,
                 ),
               PopupMenuButton<String>(
                 tooltip: 'More',
@@ -500,7 +590,7 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
             decoration: BoxDecoration(
               color: const Color(0xFF111827),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF00FFCC).withOpacity(0.4), width: 1.5),
+              border: Border.all(color: const Color(0xFF00FFCC).withValues(alpha: 0.4), width: 1.5),
             ),
             child: Stack(
               children: [
