@@ -47,7 +47,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Analyze spike code
-        run: flutter analyze lib/s3_spike.dart test/s3_spike_scene_test.dart
+        run: flutter analyze lib/s3_spike.dart lib/s3_spike_main.dart test/s3_spike_scene_test.dart
       - name: Spike test
         run: flutter test test/s3_spike_scene_test.dart
       - name: Build Android debug APK
