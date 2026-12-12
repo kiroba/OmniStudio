@@ -15,6 +15,7 @@ import 'package:nine_by_nine_maze/nine_by_nine_maze.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:omni_core_ui/omni_core_ui.dart'
     show HubConnection, OmniHubClient, OmniOta;
+import 'package:omni_creator_keys/omni_creator_keys.dart';
 
 import 'maze_module/maze_module.dart';
 import 'node_connect.dart';
@@ -96,7 +97,10 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
   // Security & Hardware State
   final bool _networkAccess = false; // Strictly false for Zero-Trust sandbox
   int _p2pSyncHz = 10;
-  final String _hardwareKey = "0x8F92A1B439C0E71D000000000000000000000000000000000000000000000001";
+  // Creator key (session only): the real key path replaces the old
+  // simulated enclave placeholder. Memory only — no private key is
+  // ever written to disk (§12 rule 6). The key dies with the session.
+  final CreatorKeyStore _creatorKeyStore = EphemeralKeyStore();
   bool _isCompiled = false;
   String _statusMessage = "Ready to package .omnimod archive";
 
@@ -264,8 +268,8 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
     }
   }
 
-  // Snapshot for the API hook. Form state only — the hard-coded
-  // _hardwareKey placeholder is deliberately NOT exposed here.
+  // Snapshot for the API hook. Form state only — the session creator
+  // key is deliberately NOT exposed here.
   Map<String, Object?> _studioSnapshot() {
     return <String, Object?>{
       'state': <String, Object?>{
@@ -277,6 +281,7 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
         'description': _descController.text,
         'isCompiled': _isCompiled,
         'statusMessage': _statusMessage,
+        'hasCreatorKey': _creatorKeyStore.hasKey,
       },
       'library': <String, Object?>{
         'spritesheets': _spritesheets,
@@ -360,7 +365,7 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
       mazeSummary = '';
     }
     setState(() {
-      _statusMessage = "Generating SHA-256 Merkle Root & Signing with Ed25519 Enclave Key...";
+      _statusMessage = "Generating SHA-256 Merkle Root & Signing with Ed25519 session key...";
     });
 
     Future.delayed(const Duration(milliseconds: 1200), () {
@@ -927,13 +932,36 @@ class _OmniStudioShellState extends State<OmniStudioShell> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Hardware Enclave Signing', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF00FFCC))),
+                  const Text('Creator key (session only)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF00FFCC))),
                   const SizedBox(height: 8),
-                  Text('Ed25519 Key: ${_hardwareKey.substring(0, 18)}...', style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-                  const SizedBox(height: 8),
-                  const Text('Attestation Badge: HUMAN_VERIFIED_CREATOR', style: TextStyle(color: Colors.greenAccent, fontSize: 12, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  const Text('Placeholder key — the enclave is simulated, not a real hardware enclave.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  if (_creatorKeyStore.currentKey == null) ...[
+                    const Text('No creator key in this session. Create one to sign manifests — it lives in memory only and is forgotten when Studio closes. No private key is ever written to disk.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    const SizedBox(height: 8),
+                    ElevatedButton.icon(
+                      onPressed: () async {
+                        await _creatorKeyStore.createKey();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.key),
+                      label: const Text('Create creator key'),
+                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00FFCC), foregroundColor: Colors.black),
+                    ),
+                  ] else ...[
+                    Text('Ed25519 Key: ${_creatorKeyStore.currentKey!.fingerprint}...', style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text('Key ID: ${_creatorKeyStore.currentKey!.keyId}', style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
+                    const SizedBox(height: 8),
+                    const Text('Session only — closes with Studio. No attestation yet: the platform key is not pinned, so nothing here is HUMAN_VERIFIED.', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        _creatorKeyStore.wipe();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Forget key'),
+                    ),
+                  ],
                 ],
               ),
             ),
