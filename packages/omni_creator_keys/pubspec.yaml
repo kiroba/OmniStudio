@@ -1,0 +1,22 @@
+name: omni_creator_keys
+description: >-
+  Creator key path for OmniStudio (Slice 1 gate): Ed25519 creator keys,
+  session-only storage, manifest signing, platform attestation, verification
+  and revocation. Pure Dart — no Flutter SDK needed; testable with dart test.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  # Ed25519 (RFC 8032). Already a dependency of the OmniStudio app.
+  cryptography: ^2.7.0
+  # SHA-256. Already a dependency of the OmniStudio app.
+  crypto: ^3.0.3
+  # Zip (.omnimod) read/write.
+  archive: ^4.0.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^3.0.0

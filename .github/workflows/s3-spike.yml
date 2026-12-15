@@ -38,6 +38,9 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+      - name: Install unzip
+        if: matrix.build == 'windows'
+        run: choco install unzip -y
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
